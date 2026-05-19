@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#00ffcc">
+    <title>Coin Rush Pro - Ultra Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: sans-serif;
+            background: #000;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            overflow: hidden;
+            transition: background 1s;
+        }
+
+        /* FULL SCREEN GAME AREA */
+        #game-area {
+            width: 100vw;
+            height: 100vh;
+            background: #050505;
+            position: relative;
+            overflow: hidden;
+            transition: filter 0.5s;
+        }
+
+        /* Starfield Canvas Background */
+        #star-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* ORIGINAL EMOJI BASKET STYLE */
+        #basket {
+            font-size: 55px;
+            width: 70px;
+            height: 70px;
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: filter 0.3s, transform 0.1s;
+            pointer-events: none;
+            line-height: 70px;
+            text-align: center;
+        }
+
+        .falling-item {
+            position: absolute;
+            font-size: 42px;
+            top: -60px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* TOP STATS BAR (Safe Area Inside Full Screen) */
+        .top-stats-bar {
+            position: absolute;
+            top: env(safe-area-inset-top, 15px);
+            left: 0;
+            width: 100%;
+            padding: 0 15px;
+            z-index: 26;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            pointer-events: none;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: #00ffcc;
+            font-size: 15px;
+            text-shadow: 0 0 5px #000;
+            align-items: center;
+        }
+
+        /* UI Buttons */
+        .start-btn {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #00ffcc;
+            color: #000;
+            padding: 15px 45px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 0 20px #00ffcc;
+            transition: 0.2s;
+            z-index: 30;
+        }
+
+        .start-btn:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .pause-btn {
+            background: rgba(34, 34, 34, 0.9);
+            color: #00ffcc;
+            border: 1px solid #00ffcc;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 15px) + 45px);
+            right: 15px;
+            z-index: 35;
+            box-shadow: 0 0 8px #00ffcc;
+            pointer-events: auto;
+        }
+
+        .audio-btn {
+            background: rgba(34, 34, 34, 0.9);
+            color: #ffcc00;
+            border: 1px solid #ffcc00;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 15px) + 45px);
+            left: 15px;
+            z-index: 35;
+            box-shadow: 0 0 8px #ffcc00;
+            pointer-events: auto;
+        }
+
+        /* MISSION BOX POSITIONING */
+        #mission-box {
+            background: rgba(0, 0, 0, 0.75);
+            border: 1px solid #ffcc00;
+            color: #ffcc00;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 8px;
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 15px) + 95px);
+            right: 15px;
+            z-index: 24;
+            text-shadow: 0 0 5px #000;
+            box-shadow: 0 0 5px rgba(255, 204, 0, 0.2);
+        }
+
+        /* Power-up Timers Container Style */
+        #timers-container {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 15px) + 95px);
+            left: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 23;
+            width: 120px;
+            pointer-events: none;
+        }
+
+        .timer-row {
+            background: rgba(0, 0, 0, 0.75);
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 3px 6px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .timer-bar-bg {
+            width: 65px;
+            height: 6px;
+            background: #222;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .timer-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: #00ffcc;
+            transition: width 0.1s linear;
+        }
+
+        /* Floating Score Text Popups */
+        .score-popup {
+            position: absolute;
+            font-weight: bold;
+            font-size: 24px;
+            color: #00ffcc;
+            z-index: 15;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            text-shadow: 0 0 8px #000;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+        }
+
+        /* Overlays */
+        #pause-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 38px;
+            font-weight: bold;
+            color: #ffcc00;
+            z-index: 21;
+            display: none;
+            text-shadow: 0 0 15px #ffcc00;
+        }
+
+        .resume-text {
+            font-size: 16px;
+            color: white;
+            margin-top: 10px;
+            letter-spacing: 1px;
+            font-weight: normal;
+        }
+
+        #countdown-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 90px;
+            font-weight: bold;
+            color: #00ffcc;
+            z-index: 20;
+            display: none;
+            text-shadow: 0 0 20px #00ffcc;
+        }
+
+        /* Special Effects CSS */
+        .freeze-active {
+            filter: hue-rotate(180deg) brightness(1.2);
+        }
+
+        .god-active {
+            animation: godGlow 0.5s infinite alternate;
+        }
+
+        @keyframes godGlow {
+            0% {
+                filter: drop-shadow(0 0 5px #ffcc00);
+            }
+
+            100% {
+                filter: drop-shadow(0 0 20px #ff9900);
+            }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 20;
+            pointer-events: none;
+            animation: fly 1.2s ease-out forwards;
+        }
+
+        @keyframes fly {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--dx), var(--dy)) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .shake {
+            animation: shakeAnim 0.4s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            25% {
+                transform: translate(-5px, 5px);
+            }
+
+            50% {
+                transform: translate(5px, -5px);
+            }
+
+            75% {
+                transform: translate(-5px, -5px);
+            }
+        }
+
+        /* Combo Tag Adjusted Below Upar-Waala Mission Box */
+        #combo-tag {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 15px) + 135px);
+            right: 15px;
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 22px;
+            display: none;
+            text-shadow: 0 0 10px #000;
+            z-index: 15;
+        }
+
+        /* Game Messages (GameOver, Level Up, etc.) */
+        #msg {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            text-align: center;
+            font-size: 18px;
+            color: #00ffcc;
+            font-weight: bold;
+            line-height: 1.4;
+            pointer-events: none;
+            z-index: 29;
+            text-shadow: 0 0 10px #000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-area">
+        <canvas id="star-canvas"></canvas>
+
+        <div class="top-stats-bar">
+            <div class="stats-row">
+                <span>BEST: <span id="best-score">0</span></span>
+                <span id="lvl">LEVEL 1</span>
+                <span>SCORE: <span id="score">0</span></span>
+            </div>
+            <div class="stats-row" style="justify-content: center;">
+                <span id="lives">❤️❤️❤️❤️❤️</span>
+            </div>
+        </div>
+
+        <button class="audio-btn" id="audio-btn" onclick="toggleMusic(event)">🔊</button>
+        <button class="pause-btn" id="pause-btn" onclick="togglePause(event)">⏸️</button>
+
+        <div id="combo-tag">🔥 2X COMBO!</div>
+
+        <div id="basket">🛒</div>
+
+        <div id="timers-container">
+            <div class="timer-row" id="t-shield"><span>🛡️</span>
+                <div class="timer-bar-bg">
+                    <div class="timer-bar-fill" id="b-shield" style="background:#00d2ff;"></div>
+                </div>
+            </div>
+            <div class="timer-row" id="t-magnet"><span>🧲</span>
+                <div class="timer-bar-bg">
+                    <div class="timer-bar-fill" id="b-magnet" style="background:#ff0055;"></div>
+                </div>
+            </div>
+            <div class="timer-row" id="t-freeze"><span>🧊</span>
+                <div class="timer-bar-bg">
+                    <div class="timer-bar-fill" id="b-freeze" style="background:#00ffff;"></div>
+                </div>
+            </div>
+            <div class="timer-row" id="t-god"><span>😇</span>
+                <div class="timer-bar-bg">
+                    <div class="timer-bar-fill" id="b-god" style="background:#ffcc00;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mission-box">🎯 MISSION: Loading...</div>
+
+        <div id="countdown-screen">3</div>
+        <div id="pause-screen">GAME PAUSED<div class="resume-text">TAP ⏸️ BUTTON TO RESUME</div>
+        </div>
+
+        <button class="start-btn" id="start-btn" onclick="startCountdown()">START GAME 🚀</button>
+        <p id="msg"></p>
+    </div>
+
+    <script>
+        let score = 0, lives = 5, level = 1, active = false, isPaused = false;
+        let soundEnabled = true, musicEnabled = true, alienCountInLevel = 0;
+        let combo = 0, hasShield = false, magnetActive = false, freezeActive = false, godModeActive = false;
+        let bestScore = localStorage.getItem('abhishek_best') || 0;
+        let nextHeartAt = 500;
+        let spawnTimeoutId = null;
+
+        // Power-up Time trackers
+        let magnetTimeLeft = 0, magnetInterval = null;
+        let freezeTimeLeft = 0, freezeInterval = null;
+        let godTimeLeft = 0, godInterval = null;
+
+        // Mission Tracking variables
+        let currentMission = {}, missionProgress = 0;
+        const missionTypes = [
+            { desc: "Catch 8 Coins!", target: 8, type: "coin" },
+            { desc: "Catch 2 Gold Stars!", target: 2, type: "gold" },
+            { desc: "Survive 20 Seconds!", target: 20, type: "time" }
+        ];
+        let missionTimerInterval = null;
+
+        const basket = document.getElementById('basket'), area = document.getElementById('game-area');
+        const scoreText = document.getElementById('score'), livesText = document.getElementById('lives'), msg = document.getElementById('msg');
+        const countdownScreen = document.getElementById('countdown-screen'), pauseScreen = document.getElementById('pause-screen'), pauseBtn = document.getElementById('pause-btn');
+        const canvas = document.getElementById('star-canvas'), ctx = canvas.getContext('2d');
+
+        document.getElementById('best-score').innerHTML = bestScore;
+
+        // Window Resize Handling for true full screen responsive layout
+        window.addEventListener('resize', () => {
+            initStars();
+        });
+
+        // --- Audio Nodes ---
+        let audioCtx, bgOsc, bgGain;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                setupBackgroundMusic();
+            }
+        }
+
+        function playSound(freq, type, dur, vol) {
+            if (!audioCtx || !soundEnabled || (isPaused && freq !== 500)) return;
+            try {
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            } catch (e) { }
+        }
+
+        function setupBackgroundMusic() {
+            try {
+                bgOsc = audioCtx.createOscillator();
+                bgGain = audioCtx.createGain();
+                bgOsc.type = 'triangle';
+                bgOsc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                bgGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
+                bgOsc.connect(bgGain);
+                bgGain.connect(audioCtx.destination);
+                bgOsc.start();
+
+                setInterval(() => {
+                    if (active && !isPaused && musicEnabled) {
+                        let notes = [110, 130, 145, 165];
+                        let randomNote = notes[Math.floor(Math.random() * notes.length)];
+                        bgOsc.frequency.setValueAtTime(randomNote, audioCtx.currentTime);
+                        bgGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                        bgGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    }
+                }, 500);
+            } catch (e) { }
+        }
+
+        function toggleMusic(e) {
+            if (e) e.stopPropagation();
+            musicEnabled = !musicEnabled;
+            document.getElementById('audio-btn').innerHTML = musicEnabled ? "🔊" : "🔇";
+            if (!musicEnabled && bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+
+        // --- Starfield Background Logic ---
+        let stars = [];
+        function initStars() {
+            canvas.width = area.offsetWidth;
+            canvas.height = area.offsetHeight;
+            stars = [];
+            for (let i = 0; i < 45; i++) {
+                stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, size: Math.random() * 2.5, speed: Math.random() * 1 + 0.5 });
+            }
+        }
+        function updateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(255,255,255,0.6)";
+            let speedMultiplier = freezeActive ? 0.3 : (1 + level * 0.3);
+            stars.forEach(s => {
+                s.y += s.speed * speedMultiplier;
+                if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+            });
+            requestAnimationFrame(updateStars);
+        }
+        initStars();
+        requestAnimationFrame(updateStars);
+
+        // --- Mission Logic ---
+        function selectNewMission() {
+            if (!active) return;
+            currentMission = Object.assign({}, missionTypes[Math.floor(Math.random() * missionTypes.length)]);
+            missionProgress = 0;
+            updateMissionUI();
+
+            if (currentMission.type === "time") {
+                if (missionTimerInterval) clearInterval(missionTimerInterval);
+                missionTimerInterval = setInterval(() => {
+                    if (active && !isPaused && currentMission.type === "time") {
+                        missionProgress++;
+                        updateMissionUI();
+                        if (missionProgress >= currentMission.target) completeMission();
+                    }
+                }, 1000);
+            }
+        }
+
+        function trackMission(actionType) {
+            if (currentMission.type === actionType) {
+                missionProgress++;
+                updateMissionUI();
+                if (missionProgress >= currentMission.target) completeMission();
+            }
+        }
+
+        // --- Dynamic Progress Timers Engine (CORRECTED TYPO HERE) ---
+        function startPowerUpTimer(type, maxSeconds) {
+            if (type === 'magnet') {
+                magnetTimeLeft = maxSeconds;
+                document.getElementById('t-magnet').style.display = 'flex';
+                document.getElementById('b-magnet').style.width = '100%';
+                clearInterval(magnetInterval);
+                magnetInterval = setInterval(() => {
+                    if (!isPaused && active) {
+                        magnetTimeLeft -= 0.1;
+                        let pct = (magnetTimeLeft / maxSeconds) * 100;
+                        document.getElementById('b-magnet').style.width = pct + '%';
+                        if (magnetTimeLeft <= 0) {
+                            clearInterval(magnetInterval);
+                            document.getElementById('t-magnet').style.display = 'none';
+                        }
+                    }
+                }, 100);
+            }
+            else if (type === 'freeze') {
+                freezeTimeLeft = maxSeconds;
+                document.getElementById('t-freeze').style.display = 'flex';
+                document.getElementById('b-freeze').style.width = '100%';
+                clearInterval(freezeInterval);
+                freezeInterval = setInterval(() => {
+                    if (!isPaused && active) {
+                        freezeTimeLeft -= 0.1;
+                        let pct = (freezeTimeLeft / maxSeconds) * 100;
+                        document.getElementById('b-freeze').style.width = pct + '%';
+                        if (freezeTimeLeft <= 0) {
+                            clearInterval(freezeInterval);
+                            document.getElementById('t-freeze').style.display = 'none';
+                        }
+                    }
+                }, 100);
+            }
+            else if (type === 'god') {
+                godTimeLeft = maxSeconds;
+                document.getElementById('t-god').style.display = 'flex';
+                document.getElementById('b-god').style.width = '100%';
+                clearInterval(godInterval);
+                godInterval = setInterval(() => {
+                    if (!isPaused && active) {
+                        godTimeLeft -= 0.1;
+                        let pct = (godTimeLeft / maxSeconds) * 100;
+                        document.getElementById('b-god').style.width = pct + '%';
+                        if (godTimeLeft <= 0) {
+                            clearInterval(godInterval);
+                            document.getElementById('t-god').style.display = 'none';
+                        }
+                    }
+                }, 100);
+            }
+        }
+
+        function removeShieldUI() {
+            document.getElementById('t-shield').style.display = 'none';
+        }
+
+        function updateMissionUI() {
+            const box = document.getElementById('mission-box');
+            if (currentMission.type === "time") {
+                box.innerHTML = `🎯 Survival: ${missionProgress}/${currentMission.target}s`;
+            } else {
+                box.innerHTML = `🎯 Catch: ${missionProgress}/${currentMission.target} ${currentMission.type === 'coin' ? '💰' : '🌟'}`;
+            }
+        }
+
+        function completeMission() {
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            score += 200;
+            msg.innerHTML = "🎯 MISSION COMPLETED!<br>+200 PTS 🔥";
+            playSound(1800, 'sine', 0.5, 0.25);
+            triggerConfetti(25);
+            updateUI();
+            setTimeout(() => { if (active) msg.innerHTML = ""; }, 2000);
+            selectNewMission();
+        }
+
+        function createScorePopup(text) {
+            const popup = document.createElement('div');
+            popup.className = 'score-popup';
+            popup.innerHTML = text;
+            popup.style.left = (basket.offsetLeft + 15) + 'px';
+            popup.style.bottom = (area.offsetHeight - basket.offsetTop) + 'px';
+            area.appendChild(popup);
+            setTimeout(() => popup.remove(), 600);
+        }
+
+        function updateBackground() {
+            if (level <= 3) document.body.style.background = "#000";
+            else if (level <= 6) document.body.style.background = "#1a0033";
+            else document.body.style.background = "#330000";
+        }
+
+        function checkSkins() {
+            if (score >= 5000) basket.innerHTML = "🛸";
+            else if (score >= 3000) basket.innerHTML = "👑";
+            else if (score >= 1000) basket.innerHTML = "🏎️";
+            else basket.innerHTML = "🛒";
+        }
+
+        function levelEffect() {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+            area.classList.add('shake');
+
+            area.style.backgroundColor = "#00ffcc22";
+            updateBackground();
+            triggerConfetti(45);
+            setTimeout(() => {
+                area.classList.remove('shake');
+                area.style.backgroundColor = "#050505";
+            }, 600);
+        }
+
+        function triggerConfetti(amount) {
+            for (let i = 0; i < amount; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                c.style.left = '50%'; c.style.top = '50%';
+                c.style.setProperty('--dx', (Math.random() - 0.5) * 500 + 'px');
+                c.style.setProperty('--dy', (Math.random() - 0.5) * 500 + 'px');
+                area.appendChild(c);
+                setTimeout(() => c.remove(), 1200);
+            }
+        }
+
+        const move = (e) => {
+            if (!active || isPaused) return;
+            if (e.target.closest('.pause-btn') || e.target.closest('.audio-btn')) return;
+
+            if (e.cancelable) e.preventDefault();
+            let rect = area.getBoundingClientRect();
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let x = clientX - rect.left - 35;
+            if (x < 0) x = 0;
+            if (x > rect.width - 70) x = rect.width - 70;
+            basket.style.left = x + 'px';
+        };
+        area.addEventListener('mousemove', move);
+        area.addEventListener('touchstart', move, { passive: false });
+        area.addEventListener('touchmove', move, { passive: false });
+
+        function togglePause(e) {
+            if (e) e.stopPropagation();
+            if (!active) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseScreen.style.display = 'flex';
+                pauseBtn.innerHTML = "▶️";
+                playSound(500, 'sine', 0.1, 0.2);
+                if (bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            } else {
+                pauseScreen.style.display = 'none';
+                pauseBtn.innerHTML = "⏸️";
+                playSound(700, 'sine', 0.1, 0.2);
+                spawn();
+            }
+        }
+
+        function startCountdown() {
+            initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('start-btn').style.display = 'none';
+            pauseBtn.style.display = 'none';
+            msg.innerHTML = "";
+
+            let count = 3;
+            countdownScreen.style.display = 'flex';
+            countdownScreen.innerHTML = count;
+            playSound(440, 'sine', 0.35, 0.6);
+
+            let counterInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownScreen.innerHTML = count;
+                    playSound(440, 'sine', 0.35, 0.6);
+                } else if (count === 0) {
+                    countdownScreen.innerHTML = "GO! 🚀";
+                    playSound(880, 'sine', 0.5, 0.7);
+                } else {
+                    clearInterval(counterInterval);
+                    countdownScreen.style.display = 'none';
+                    pauseBtn.style.display = 'flex';
+                    startGame();
+                }
+            }, 800);
+        }
+
+        function resetTimerBars() {
+            document.querySelectorAll('.timer-row').forEach(row => row.style.display = 'none');
+            clearInterval(magnetInterval); clearInterval(freezeInterval); clearInterval(godInterval);
+        }
+
+        function startGame() {
+            if (spawnTimeoutId) clearTimeout(spawnTimeoutId);
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            document.querySelectorAll('.falling-item').forEach(item => item.remove());
+            resetTimerBars();
+
+            score = 0; lives = 5; level = 1; active = true; isPaused = false;
+            alienCountInLevel = 0; combo = 0; hasShield = false; magnetActive = false;
+            freezeActive = false; godModeActive = false; nextHeartAt = 500;
+
+            basket.style.filter = "none";
+            basket.classList.remove('god-active');
+            document.getElementById('combo-tag').style.display = 'none';
+            pauseScreen.style.display = 'none';
+            pauseBtn.innerHTML = "⏸️";
+            document.body.style.background = "#000";
+
+            updateUI();
+            selectNewMission();
+            spawn();
+        }
+
+        function updateUI() {
+            scoreText.innerHTML = score;
+            document.getElementById('lvl').innerHTML = "LEVEL " + level;
+            livesText.innerHTML = "❤️".repeat(Math.max(0, lives));
+            checkSkins();
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('abhishek_best', bestScore);
+                document.getElementById('best-score').innerHTML = bestScore;
+            }
+            let nextLvlThreshold = level * 200;
+            if (score >= nextLvlThreshold) {
+                level++; alienCountInLevel = 0;
+                playSound(800, 'sine', 0.6, 0.2);
+                levelEffect();
+                msg.innerHTML = "LEVEL UP! 🚀";
+                setTimeout(() => { if (active) msg.innerHTML = ""; }, 2000);
+            }
+        }
+
+        function handleGiftBox() {
+            let rewards = ['god', 'jackpot', 'clear'];
+            let luckyReward = rewards[Math.floor(Math.random() * rewards.length)];
+
+            if (luckyReward === 'god') {
+                godModeActive = true;
+                basket.classList.add('god-active');
+                msg.innerHTML = "😇 GOD MODE ACTIVE (5s)!";
+                playSound(1400, 'sine', 0.5, 0.3);
+                startPowerUpTimer('god', 5);
+                setTimeout(() => {
+                    godModeActive = false;
+                    basket.classList.remove('god-active');
+                    if (active) msg.innerHTML = "";
+                }, 5000);
+            }
+            else if (luckyReward === 'jackpot') {
+                score += 100;
+                msg.innerHTML = "🎁 JACKPOT!<br>+100 PTS";
+                createScorePopup("+100");
+                playSound(1600, 'sine', 0.4, 0.3);
+            }
+            else if (luckyReward === 'clear') {
+                document.querySelectorAll('.falling-item').forEach(el => {
+                    if (el.innerHTML === '💣' || el.innerHTML === '👾') el.remove();
+                });
+                msg.innerHTML = "💥 BOMBS CLEARED!";
+                playSound(300, 'sawtooth', 0.3, 0.2);
+            }
+        }
+
+        function spawn() {
+            if (!active || isPaused) return;
+            const item = document.createElement('div');
+            item.className = 'falling-item';
+            let r = Math.random();
+            let type = 'coin';
+
+            if (score >= nextHeartAt) { type = 'heart'; nextHeartAt += 500; }
+            else if (r < 0.02) { type = 'gold'; }
+            else if (r < 0.04) { type = 'gift'; }
+            else if (r < 0.07 && level >= 4) { type = 'freeze'; }
+            else if (level % 2 === 0 && alienCountInLevel < 2 && r < 0.12) { type = 'villain'; alienCountInLevel++; }
+            else if (r < 0.15 && level >= 2) { type = 'shield'; }
+            else if (r < 0.20 && level >= 3) { type = 'magnet'; }
+            else if (r > 0.80) { type = 'bomb'; }
+
+            item.innerHTML = { coin: '💰', bomb: '💣', villain: '👾', shield: '🛡️', magnet: '🧲', heart: '❤️', gold: '🌟', freeze: '🧊', gift: '🎁' }[type];
+            let startX = Math.random() * (area.offsetWidth - 55);
+            item.style.left = startX + 'px';
+            area.appendChild(item);
+
+            let baseSpeed = (type === 'villain') ? (2.2 + level * 0.2) : (3.675 + level * 0.5);
+
+            let fall = setInterval(() => {
+                if (!active || isPaused) {
+                    clearInterval(fall);
+                    item.remove();
+                    return;
+                }
+
+                let currentSpeed = freezeActive ? baseSpeed * 0.4 : baseSpeed;
+
+                if (magnetActive && (type === 'coin' || type === 'gold')) {
+                    let bx = basket.offsetLeft + 35;
+                    let ix = item.offsetLeft + 21;
+                    if (Math.abs(ix - bx) > 5) { item.style.left = (item.offsetLeft + (ix < bx ? 14 : -14)) + 'px'; }
+                }
+
+                item.style.top = (item.offsetTop + currentSpeed) + 'px';
+                if (type === 'villain') item.style.left = (startX + Math.sin(Date.now() / 150) * 80) + 'px';
+
+                let b = basket.getBoundingClientRect(), i = item.getBoundingClientRect();
+                if (i.bottom >= b.top && i.top <= b.bottom && i.right >= b.left && i.left <= b.right) {
+                    if (!active) { clearInterval(fall); item.remove(); return; }
+
+                    if (type === 'coin' || type === 'gold') {
+                        combo++;
+                        let pts = (type === 'gold') ? 50 : ((combo >= 5) ? 20 : 10);
+                        score += pts;
+
+                        createScorePopup(`+${pts}`);
+                        trackMission(type);
+
+                        if (combo >= 5 && type !== 'gold') document.getElementById('combo-tag').style.display = 'block';
+                        playSound(type === 'gold' ? 1500 : 1200, 'sine', 0.1, 0.1);
+                    } else if (type === 'bomb' || type === 'villain') {
+                        if (!godModeActive) {
+                            combo = 0; document.getElementById('combo-tag').style.display = 'none';
+                            if (hasShield) {
+                                hasShield = false; basket.style.filter = "none";
+                                removeShieldUI();
+                                playSound(400, 'sine', 0.3, 0.2);
+                                msg.innerHTML = "SHIELD BROKEN!";
+                            } else {
+                                lives -= (type === 'bomb' ? 1 : 2);
+                                playSound(80, 'sawtooth', 0.4, 0.3);
+                                if (navigator.vibrate) navigator.vibrate(200);
+                            }
+                        } else {
+                            playSound(600, 'sine', 0.1, 0.05);
+                        }
+                    } else if (type === 'shield') {
+                        if (!godModeActive) {
+                            hasShield = true;
+                            basket.style.filter = "drop-shadow(0 0 10px #00d2ff) hue-rotate(180deg)";
+                            document.getElementById('t-shield').style.display = 'flex';
+                            document.getElementById('b-shield').style.width = '100%';
+                        }
+                        playSound(900, 'sine', 0.2, 0.2);
+                    } else if (type === 'magnet') {
+                        if (!godModeActive) {
+                            magnetActive = true; basket.style.filter = "drop-shadow(0 0 10px #ff0055)";
+                            startPowerUpTimer('magnet', 8);
+                            setTimeout(() => { magnetActive = false; basket.style.filter = hasShield ? "drop-shadow(0 0 10px #00d2ff) hue-rotate(180deg)" : "none"; }, 8000);
+                        }
+                        playSound(1000, 'sine', 0.2, 0.2);
+                    } else if (type === 'freeze') {
+                        freezeActive = true; area.classList.add('freeze-active');
+                        msg.innerHTML = "TIME FROZEN! 🧊";
+                        startPowerUpTimer('freeze', 5);
+                        setTimeout(() => { freezeActive = false; area.classList.remove('freeze-active'); if (active) msg.innerHTML = ""; }, 5000);
+                        playSound(600, 'sine', 0.5, 0.2);
+                    } else if (type === 'heart') {
+                        if (lives < 5) lives++;
+                        playSound(1100, 'sine', 0.2, 0.2);
+                        msg.innerHTML = "LIFE REGAINED! ❤️";
+                    } else if (type === 'gift') {
+                        handleGiftBox();
+                    }
+                    updateUI();
+                    if (lives <= 0 && active) gameOver();
+                    clearInterval(fall); item.remove();
+                }
+                if (item.offsetTop > area.offsetHeight + 10) {
+                    if (type === 'coin') { combo = 0; document.getElementById('combo-tag').style.display = 'none'; }
+                    clearInterval(fall); item.remove();
+                }
+            }, 20);
+
+            if (active) {
+                spawnTimeoutId = setTimeout(spawn, Math.max(250, 900 - (level * 50)));
+            }
+        }
+
+        function gameOver() {
+            active = false;
+            if (spawnTimeoutId) { clearTimeout(spawnTimeoutId); spawnTimeoutId = null; }
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            resetTimerBars();
+            pauseBtn.style.display = 'none';
+            if (bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime);
+
+            if (score >= 5000) {
+                msg.innerHTML = `🏆 LEGENDARY PLAY!<br>SCORE: ${score}<br><span style="color:#ffcc00; font-size:15px;">👑 YOU ARE THE KING OF COIN RUSH!</span>`;
+                playSound(1200, 'sine', 0.3, 0.2);
+                setTimeout(() => playSound(1500, 'sine', 0.4, 0.2), 200);
+                triggerConfetti(60);
+            } else {
+                msg.innerHTML = "GAME OVER!";
+                playSound(60, 'sawtooth', 1, 0.4);
+            }
+
+            if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+            document.getElementById('start-btn').style.display = 'inline-block';
+            document.getElementById('start-btn').innerText = "PLAY AGAIN";
+        }
+    </script>
+</body>
+
+</html>
